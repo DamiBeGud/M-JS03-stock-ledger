@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ba-main-m-js03-r2
+  namespace: deployflow-test
+  labels: &id001
+    app.kubernetes.io/name: ba-main-m-js03-r2
+    app.kubernetes.io/managed-by: deployflow
+    app.kubernetes.io/instance: e7c74849-478c-441d-b040-8ccefbb436d1
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *id001
+  template:
+    metadata:
+      labels: *id001
+      annotations:
+        deployflow.io/config-sha256: f3af254716c2c4f0cf2bb0743f19a186d818c472fe7fa26eebec64f9b62b6f87
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: ba-main-m-js03-r2
+        image: ghcr.io/damibegud/m-js03-stock-ledger:babf93654efb96db7ee0f060418d3b5c809b7fa6
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3203
+          name: http
+        envFrom:
+        - configMapRef:
+            name: ba-main-m-js03-r2-config
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ba-main-m-js03-r2-pg
+              key: DATABASE_URL
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: http
+        startupProbe:
+          httpGet:
+            path: /health/live
+            port: http
+          failureThreshold: 15
+          periodSeconds: 5
